@@ -1,0 +1,32 @@
+{
+    "name": "faraz-sms/laravel",
+    "description": "Complete Laravel 13 & PHP 8.4 package for FarazSMS (IranPayamak) REST API v1",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "illuminate/console": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/http": "^13.0",
+        "illuminate/notifications": "^13.0",
+        "illuminate/queue": "^13.0",
+        "illuminate/support": "^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "FarazSms\\Laravel\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FarazSms\\Laravel\\FarazSmsServiceProvider"
+            ],
+            "aliases": {
+                "SMS": "FarazSms\\Laravel\\Facades\\SMS"
+            }
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
