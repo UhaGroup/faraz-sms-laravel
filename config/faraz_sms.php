@@ -27,13 +27,6 @@ return [
     |--------------------------------------------------------------------------
     | Patterns Registry (Accessible by pattern_id)
     |--------------------------------------------------------------------------
-    |
-    | Each key acts as the pattern_id used in SMS::otp() and SMS::pattern().
-    | - code: Pattern UID from FarazSMS panel
-    | - otp_variable: Variable name used by SMS::otp() (default: "code")
-    | - line_number: Optional override line number for this pattern
-    | - number_format: Optional override (english | persian)
-    |
     */
     'default_pattern' => env('FARAZ_SMS_DEFAULT_PATTERN', 'default'),
 
@@ -73,12 +66,15 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Database Logging
+    | Database Logging & Encryption
     |--------------------------------------------------------------------------
     */
     'database' => [
         'enabled' => (bool) env('FARAZ_SMS_DB_ENABLED', true),
         'table' => env('FARAZ_SMS_DB_TABLE', 'sms'),
         'connection' => env('FARAZ_SMS_DB_CONNECTION'),
+        'users_table' => env('FARAZ_SMS_USERS_TABLE', 'users'),
+        'user_model' => env('FARAZ_SMS_USER_MODEL', \App\Models\User::class),
+        'phone_cast' => \App\Casts\EncryptedWithHash::class,
     ],
 ];

@@ -11,12 +11,16 @@ return new class extends Migration
     public function up(): void
     {
         $tableName = config('faraz_sms.database.table', 'sms');
+        $usersTable = config('faraz_sms.database.users_table', 'users');
         $connection = config('faraz_sms.database.connection');
 
-        Schema::connection($connection)->create($tableName, function (Blueprint $table): void {
+        Schema::connection($connection)->create($tableName, function (Blueprint $table) use ($usersTable): void {
             $table->id();
-            $table->string('mobile', 20)->nullable()->index();
-            $table->json('recipients')->nullable();
+            $table->foreignId('user_id')->nullable()->constrained($usersTable)->nullOnDelete();
+            $table->foreignId('user_target_id')->nullable()->constrained($usersTable)->nullOnDelete();
+            $table->text('phone')->nullable();
+            $table->string('phone_hash', 64)->nullable()->index();
+            $table->text('recipients')->nullable();
             $table->string('type', 32)->index();
             $table->string('status', 32)->default('pending')->index();
             $table->string('line_number', 32)->nullable();

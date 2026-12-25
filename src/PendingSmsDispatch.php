@@ -8,23 +8,30 @@ use DateInterval;
 use DateTimeInterface;
 use FarazSms\Laravel\Data\SmsResponse;
 use FarazSms\Laravel\Enums\NumberFormat;
+use Illuminate\Database\Eloquent\Model;
 
 class PendingSmsDispatch
 {
     private ?string $queueName = null;
     private ?string $connectionName = null;
     private DateTimeInterface|DateInterval|int|null $delayTime = null;
+    private ?int $userId = null;
+    private ?int $userTargetId = null;
 
     public function __construct(
         private readonly FarazSmsManager $manager,
-        private readonly bool $shouldQueue,
+        private readonly ?bool $shouldQueue = null,
         ?string $queue = null,
         ?string $connection = null,
         DateTimeInterface|DateInterval|int|null $delay = null,
+        int|Model|null $user = null,
+        int|Model|null $targetUser = null,
     ) {
         $this->queueName = $queue;
         $this->connectionName = $connection;
         $this->delayTime = $delay;
+        $this->userId = $this->resolveId($user);
+        $this->userTargetId = $this->resolveId($targetUser);
     }
 
     public function onQueue(string $queue): self
@@ -48,6 +55,20 @@ class PendingSmsDispatch
         return $this;
     }
 
+    public function byUser(int|Model|null $user): self
+    {
+        $this->userId = $this->resolveId($user);
+
+        return $this;
+    }
+
+    public function targetUser(int|Model|null $user): self
+    {
+        $this->userTargetId = $this->resolveId($user);
+
+        return $this;
+    }
+
     /**
      * @param  array<string, scalar>  $extraAttributes
      */
@@ -57,6 +78,8 @@ class PendingSmsDispatch
         string $pattern_id = 'default',
         array $extraAttributes = [],
         ?string $lineNumber = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
         return $this->manager->sendOtpInternal(
             phone: $phone,
@@ -68,6 +91,8 @@ class PendingSmsDispatch
             queueName: $this->queueName,
             connectionName: $this->connectionName,
             delay: $this->delayTime,
+            userId: $this->resolveId($userId) ?? $this->userId,
+            userTargetId: $this->resolveId($userTargetId) ?? $this->userTargetId,
         );
     }
 
@@ -80,6 +105,8 @@ class PendingSmsDispatch
         string $pattern_id = 'default',
         ?string $lineNumber = null,
         ?string $schedule = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
         return $this->manager->sendPatternInternal(
             phone: $phone,
@@ -91,6 +118,8 @@ class PendingSmsDispatch
             queueName: $this->queueName,
             connectionName: $this->connectionName,
             delay: $this->delayTime,
+            userId: $this->resolveId($userId) ?? $this->userId,
+            userTargetId: $this->resolveId($userTargetId) ?? $this->userTargetId,
         );
     }
 
@@ -103,6 +132,8 @@ class PendingSmsDispatch
         ?string $lineNumber = null,
         ?string $schedule = null,
         ?NumberFormat $numberFormat = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
         return $this->manager->sendSimpleInternal(
             recipients: $recipients,
@@ -114,6 +145,8 @@ class PendingSmsDispatch
             queueName: $this->queueName,
             connectionName: $this->connectionName,
             delay: $this->delayTime,
+            userId: $this->resolveId($userId) ?? $this->userId,
+            userTargetId: $this->resolveId($userTargetId) ?? $this->userTargetId,
         );
     }
 
@@ -126,6 +159,8 @@ class PendingSmsDispatch
         ?string $lineNumber = null,
         ?string $schedule = null,
         ?NumberFormat $numberFormat = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
         return $this->manager->sendKeywordsInternal(
             text: $text,
@@ -137,6 +172,8 @@ class PendingSmsDispatch
             queueName: $this->queueName,
             connectionName: $this->connectionName,
             delay: $this->delayTime,
+            userId: $this->resolveId($userId) ?? $this->userId,
+            userTargetId: $this->resolveId($userTargetId) ?? $this->userTargetId,
         );
     }
 
@@ -148,6 +185,8 @@ class PendingSmsDispatch
         ?string $lineNumber = null,
         ?string $schedule = null,
         ?NumberFormat $numberFormat = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
         return $this->manager->sendPeerToPeerInternal(
             peers: $peers,
@@ -158,11 +197,18 @@ class PendingSmsDispatch
             queueName: $this->queueName,
             connectionName: $this->connectionName,
             delay: $this->delayTime,
+            userId: $this->resolveId($userId) ?? $this->userId,
+            userTargetId: $this->resolveId($userTargetId) ?? $this->userTargetId,
         );
     }
 
-    public function voiceOtp(string $recipient, ?string $code = null, int $length = 5): SmsResponse
-    {
+    public function voiceOtp(
+        string $recipient,
+        ?string $code = null,
+        int $length = 5,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
+    ): SmsResponse {
         return $this->manager->sendVoiceOtpInternal(
             recipient: $recipient,
             code: $code,
@@ -171,6 +217,19 @@ class PendingSmsDispatch
             queueName: $this->queueName,
             connectionName: $this->connectionName,
             delay: $this->delayTime,
+            userId: $this->resolveId($userId) ?? $this->userId,
+            userTargetId: $this->resolveId($userTargetId) ?? $this->userTargetId,
         );
+    }
+
+    private function resolveId(int|Model|null $value): ?int
+    {
+        if ($value instanceof Model) {
+            $key = $value->getKey();
+
+            return is_numeric($key) ? (int) $key : null;
+        }
+
+        return $value;
     }
 }

@@ -25,6 +25,8 @@ use FarazSms\Laravel\Services\PhonebookService;
 use FarazSms\Laravel\Services\ReportService;
 use FarazSms\Laravel\Services\TicketService;
 use FarazSms\Laravel\Services\VoiceService;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -61,6 +63,16 @@ class FarazSmsManager
         return new PendingSmsDispatch(manager: $this, shouldQueue: false);
     }
 
+    public function targetUser(int|Model|null $user): PendingSmsDispatch
+    {
+        return new PendingSmsDispatch(manager: $this, shouldQueue: null, targetUser: $user);
+    }
+
+    public function byUser(int|Model|null $user): PendingSmsDispatch
+    {
+        return new PendingSmsDispatch(manager: $this, shouldQueue: null, user: $user);
+    }
+
     /**
      * Quick OTP sender using pattern_id defined in config/faraz_sms.php.
      *
@@ -72,8 +84,18 @@ class FarazSmsManager
         string $pattern_id = 'default',
         array $extraAttributes = [],
         ?string $lineNumber = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
-        return $this->sendOtpInternal($phone, $code, $pattern_id, $extraAttributes, $lineNumber);
+        return $this->sendOtpInternal(
+            phone: $phone,
+            code: $code,
+            pattern_id: $pattern_id,
+            extraAttributes: $extraAttributes,
+            lineNumber: $lineNumber,
+            userId: $this->resolveId($userId),
+            userTargetId: $this->resolveId($userTargetId),
+        );
     }
 
     /**
@@ -87,8 +109,18 @@ class FarazSmsManager
         string $pattern_id = 'default',
         ?string $lineNumber = null,
         ?string $schedule = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
-        return $this->sendPatternInternal($phone, $attributes, $pattern_id, $lineNumber, $schedule);
+        return $this->sendPatternInternal(
+            phone: $phone,
+            attributes: $attributes,
+            pattern_id: $pattern_id,
+            lineNumber: $lineNumber,
+            schedule: $schedule,
+            userId: $this->resolveId($userId),
+            userTargetId: $this->resolveId($userTargetId),
+        );
     }
 
     /**
@@ -102,8 +134,18 @@ class FarazSmsManager
         ?string $lineNumber = null,
         ?string $schedule = null,
         ?NumberFormat $numberFormat = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
-        return $this->sendSimpleInternal($recipients, $text, $lineNumber, $schedule, $numberFormat);
+        return $this->sendSimpleInternal(
+            recipients: $recipients,
+            text: $text,
+            lineNumber: $lineNumber,
+            schedule: $schedule,
+            numberFormat: $numberFormat,
+            userId: $this->resolveId($userId),
+            userTargetId: $this->resolveId($userTargetId),
+        );
     }
 
     /**
@@ -117,6 +159,8 @@ class FarazSmsManager
         ?string $lineNumber = null,
         ?string $schedule = null,
         ?NumberFormat $numberFormat = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
         $payload = array_filter([
             'text' => $text,
@@ -130,11 +174,13 @@ class FarazSmsManager
             endpoint: '/ws/v1/sms/simple',
             type: SmsType::Simple,
             payload: $payload,
-            mobile: null,
+            phone: null,
             recipients: $selectedPhoneBooks,
             message: $text,
             lineNumber: $payload['line_number'],
             schedule: $schedule,
+            userId: $this->resolveId($userId),
+            userTargetId: $this->resolveId($userTargetId),
         );
     }
 
@@ -147,6 +193,8 @@ class FarazSmsManager
         ?string $lineNumber = null,
         ?string $schedule = null,
         ?NumberFormat $numberFormat = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
         $line = $lineNumber ?? $this->defaultLineNumber();
         $fields = array_filter([
@@ -160,11 +208,13 @@ class FarazSmsManager
             endpoint: '/ws/v1/sms/simple-file',
             type: SmsType::SimpleFile,
             payload: $fields,
-            mobile: null,
+            phone: null,
             message: $text,
             lineNumber: $line,
             schedule: $schedule,
             files: ['recipients_file' => $filePath],
+            userId: $this->resolveId($userId),
+            userTargetId: $this->resolveId($userTargetId),
         );
     }
 
@@ -179,8 +229,18 @@ class FarazSmsManager
         ?string $lineNumber = null,
         ?string $schedule = null,
         ?NumberFormat $numberFormat = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
-        return $this->sendKeywordsInternal($text, $recipients, $lineNumber, $schedule, $numberFormat);
+        return $this->sendKeywordsInternal(
+            text: $text,
+            recipients: $recipients,
+            lineNumber: $lineNumber,
+            schedule: $schedule,
+            numberFormat: $numberFormat,
+            userId: $this->resolveId($userId),
+            userTargetId: $this->resolveId($userTargetId),
+        );
     }
 
     /**
@@ -193,8 +253,17 @@ class FarazSmsManager
         ?string $lineNumber = null,
         ?string $schedule = null,
         ?NumberFormat $numberFormat = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
-        return $this->sendPeerToPeerInternal($peers, $lineNumber, $schedule, $numberFormat);
+        return $this->sendPeerToPeerInternal(
+            peers: $peers,
+            lineNumber: $lineNumber,
+            schedule: $schedule,
+            numberFormat: $numberFormat,
+            userId: $this->resolveId($userId),
+            userTargetId: $this->resolveId($userTargetId),
+        );
     }
 
     /**
@@ -205,6 +274,8 @@ class FarazSmsManager
         ?string $lineNumber = null,
         ?string $schedule = null,
         ?NumberFormat $numberFormat = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
         $line = $lineNumber ?? $this->defaultLineNumber();
         $fields = array_filter([
@@ -217,10 +288,12 @@ class FarazSmsManager
             endpoint: '/ws/v1/sms/peer-to-peer-file',
             type: SmsType::PeerToPeerFile,
             payload: $fields,
-            mobile: null,
+            phone: null,
             lineNumber: $line,
             schedule: $schedule,
             files: ['peers_file' => $filePath],
+            userId: $this->resolveId($userId),
+            userTargetId: $this->resolveId($userTargetId),
         );
     }
 
@@ -232,6 +305,8 @@ class FarazSmsManager
         ?string $lineNumber = null,
         ?string $schedule = null,
         ?NumberFormat $numberFormat = null,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
     ): SmsResponse {
         $line = $lineNumber ?? $this->defaultLineNumber();
         $payload = array_filter([
@@ -245,19 +320,32 @@ class FarazSmsManager
             endpoint: '/ws/v1/sms/sample',
             type: SmsType::Sample,
             payload: $payload,
-            mobile: null,
+            phone: null,
             message: $text,
             lineNumber: $line,
             schedule: $schedule,
+            userId: $this->resolveId($userId),
+            userTargetId: $this->resolveId($userTargetId),
         );
     }
 
     /**
      * Send voice OTP call.
      */
-    public function voiceOtp(string $recipient, ?string $code = null, int $length = 5): SmsResponse
-    {
-        return $this->sendVoiceOtpInternal($recipient, $code, $length);
+    public function voiceOtp(
+        string $recipient,
+        ?string $code = null,
+        int $length = 5,
+        int|Model|null $userTargetId = null,
+        int|Model|null $userId = null,
+    ): SmsResponse {
+        return $this->sendVoiceOtpInternal(
+            recipient: $recipient,
+            code: $code,
+            length: $length,
+            userId: $this->resolveId($userId),
+            userTargetId: $this->resolveId($userTargetId),
+        );
     }
 
     /**
@@ -429,6 +517,8 @@ class FarazSmsManager
         ?string $queueName = null,
         ?string $connectionName = null,
         DateTimeInterface|DateInterval|int|null $delay = null,
+        ?int $userId = null,
+        ?int $userTargetId = null,
     ): SmsResponse {
         $definition = $this->resolvePattern($pattern_id);
         $attributes = array_merge($extraAttributes, [
@@ -446,6 +536,8 @@ class FarazSmsManager
             queueName: $queueName,
             connectionName: $connectionName,
             delay: $delay,
+            userId: $userId,
+            userTargetId: $userTargetId,
         );
     }
 
@@ -463,6 +555,8 @@ class FarazSmsManager
         ?string $queueName = null,
         ?string $connectionName = null,
         DateTimeInterface|DateInterval|int|null $delay = null,
+        ?int $userId = null,
+        ?int $userTargetId = null,
     ): SmsResponse {
         $definition = $this->resolvePattern($pattern_id);
 
@@ -477,6 +571,8 @@ class FarazSmsManager
             queueName: $queueName,
             connectionName: $connectionName,
             delay: $delay,
+            userId: $userId,
+            userTargetId: $userTargetId,
         );
     }
 
@@ -494,6 +590,8 @@ class FarazSmsManager
         ?string $queueName = null,
         ?string $connectionName = null,
         DateTimeInterface|DateInterval|int|null $delay = null,
+        ?int $userId = null,
+        ?int $userTargetId = null,
     ): SmsResponse {
         $recipientList = array_values(array_map($this->normalizeMobile(...), (array) $recipients));
         $line = $lineNumber ?? $this->defaultLineNumber();
@@ -509,7 +607,7 @@ class FarazSmsManager
             endpoint: '/ws/v1/sms/simple',
             type: SmsType::Simple,
             payload: $payload,
-            mobile: count($recipientList) === 1 ? $recipientList[0] : null,
+            phone: count($recipientList) === 1 ? $recipientList[0] : null,
             recipients: $recipientList,
             message: $text,
             lineNumber: $line,
@@ -518,6 +616,8 @@ class FarazSmsManager
             queueName: $queueName,
             connectionName: $connectionName,
             delay: $delay,
+            userId: $userId,
+            userTargetId: $userTargetId,
         );
     }
 
@@ -535,6 +635,8 @@ class FarazSmsManager
         ?string $queueName = null,
         ?string $connectionName = null,
         DateTimeInterface|DateInterval|int|null $delay = null,
+        ?int $userId = null,
+        ?int $userTargetId = null,
     ): SmsResponse {
         $line = $lineNumber ?? $this->defaultLineNumber();
         $payload = array_filter([
@@ -549,7 +651,7 @@ class FarazSmsManager
             endpoint: '/ws/v1/sms/keywords',
             type: SmsType::Keywords,
             payload: $payload,
-            mobile: count($recipients) === 1 && isset($recipients[0]['mobile']) ? (string) $recipients[0]['mobile'] : null,
+            phone: count($recipients) === 1 && isset($recipients[0]['mobile']) ? (string) $recipients[0]['mobile'] : null,
             recipients: $recipients,
             message: $text,
             lineNumber: $line,
@@ -558,6 +660,8 @@ class FarazSmsManager
             queueName: $queueName,
             connectionName: $connectionName,
             delay: $delay,
+            userId: $userId,
+            userTargetId: $userTargetId,
         );
     }
 
@@ -574,6 +678,8 @@ class FarazSmsManager
         ?string $queueName = null,
         ?string $connectionName = null,
         DateTimeInterface|DateInterval|int|null $delay = null,
+        ?int $userId = null,
+        ?int $userTargetId = null,
     ): SmsResponse {
         $line = $lineNumber ?? $this->defaultLineNumber();
         $payload = array_filter([
@@ -587,7 +693,7 @@ class FarazSmsManager
             endpoint: '/ws/v1/sms/peer-to-peer',
             type: SmsType::PeerToPeer,
             payload: $payload,
-            mobile: null,
+            phone: null,
             recipients: $peers,
             lineNumber: $line,
             schedule: $schedule,
@@ -595,6 +701,8 @@ class FarazSmsManager
             queueName: $queueName,
             connectionName: $connectionName,
             delay: $delay,
+            userId: $userId,
+            userTargetId: $userTargetId,
         );
     }
 
@@ -609,9 +717,11 @@ class FarazSmsManager
         ?string $queueName = null,
         ?string $connectionName = null,
         DateTimeInterface|DateInterval|int|null $delay = null,
+        ?int $userId = null,
+        ?int $userTargetId = null,
     ): SmsResponse {
-        $mobile = $this->normalizeMobile($recipient);
-        $payload = ['recipient' => $mobile];
+        $phone = $this->normalizeMobile($recipient);
+        $payload = ['recipient' => $phone];
         if ($code !== null) {
             $payload['code'] = $code;
         } else {
@@ -622,13 +732,15 @@ class FarazSmsManager
             endpoint: '/ws/v1/voice-otp/send',
             type: SmsType::VoiceOtp,
             payload: $payload,
-            mobile: $mobile,
-            recipients: [$mobile],
+            phone: $phone,
+            recipients: [$phone],
             attributes: $code !== null ? ['code' => $code] : ['length' => $length],
             forceQueue: $forceQueue,
             queueName: $queueName,
             connectionName: $connectionName,
             delay: $delay,
+            userId: $userId,
+            userTargetId: $userTargetId,
         );
     }
 
@@ -646,8 +758,10 @@ class FarazSmsManager
         ?string $queueName,
         ?string $connectionName,
         DateTimeInterface|DateInterval|int|null $delay,
+        ?int $userId = null,
+        ?int $userTargetId = null,
     ): SmsResponse {
-        $mobile = $this->normalizeMobile($phone);
+        $normalizedPhone = $this->normalizeMobile($phone);
         $line = $lineNumber ?? $definition->lineNumber ?? $this->defaultLineNumber();
         $format = ($definition->numberFormat ?? $this->defaultNumberFormat())->value;
         $stringAttributes = array_map(static fn (mixed $v): string => (string) $v, $attributes);
@@ -655,7 +769,7 @@ class FarazSmsManager
         $payload = array_filter([
             'code' => $definition->code,
             'attributes' => $stringAttributes,
-            'recipient' => $mobile,
+            'recipient' => $normalizedPhone,
             'line_number' => $line,
             'number_format' => $format,
             'schedule' => $schedule,
@@ -665,8 +779,8 @@ class FarazSmsManager
             endpoint: '/ws/v1/sms/pattern',
             type: $type,
             payload: $payload,
-            mobile: $mobile,
-            recipients: [$mobile],
+            phone: $normalizedPhone,
+            recipients: [$normalizedPhone],
             lineNumber: $line,
             patternId: $definition->id,
             patternCode: $definition->code,
@@ -676,6 +790,8 @@ class FarazSmsManager
             queueName: $queueName,
             connectionName: $connectionName,
             delay: $delay,
+            userId: $userId,
+            userTargetId: $userTargetId,
         );
     }
 
@@ -689,7 +805,7 @@ class FarazSmsManager
         string $endpoint,
         SmsType $type,
         array $payload,
-        ?string $mobile = null,
+        ?string $phone = null,
         ?array $recipients = null,
         ?string $message = null,
         ?string $lineNumber = null,
@@ -702,14 +818,19 @@ class FarazSmsManager
         ?string $connectionName = null,
         DateTimeInterface|DateInterval|int|null $delay = null,
         array $files = [],
+        ?int $userId = null,
+        ?int $userTargetId = null,
     ): SmsResponse {
         $shouldQueue = $forceQueue ?? (bool) config('faraz_sms.queue.enabled', false);
         $idempotencyKey = (string) Str::uuid();
+        $resolvedUserId = $userId ?? $this->resolveCurrentAuthId();
         $record = null;
 
         if (config('faraz_sms.database.enabled', true)) {
             $record = Sms::query()->create([
-                'mobile' => $mobile,
+                'user_id' => $resolvedUserId,
+                'user_target_id' => $userTargetId,
+                'phone' => $phone,
                 'recipients' => $recipients,
                 'type' => $type,
                 'status' => $shouldQueue ? SmsStatus::Queued : SmsStatus::Pending,
@@ -789,6 +910,24 @@ class FarazSmsManager
 
             throw $e;
         }
+    }
+
+    private function resolveCurrentAuthId(): ?int
+    {
+        $id = Auth::id();
+
+        return is_numeric($id) ? (int) $id : null;
+    }
+
+    private function resolveId(int|Model|null $value): ?int
+    {
+        if ($value instanceof Model) {
+            $key = $value->getKey();
+
+            return is_numeric($key) ? (int) $key : null;
+        }
+
+        return $value;
     }
 
     private function normalizeMobile(string $phone): string

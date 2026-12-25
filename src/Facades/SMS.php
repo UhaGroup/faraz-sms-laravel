@@ -21,21 +21,24 @@ use FarazSms\Laravel\Services\PhonebookService;
 use FarazSms\Laravel\Services\ReportService;
 use FarazSms\Laravel\Services\TicketService;
 use FarazSms\Laravel\Services\VoiceService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Facade;
 
 /**
  * @method static PendingSmsDispatch queue(?string $queue = null, ?string $connection = null, DateTimeInterface|DateInterval|int|null $delay = null)
  * @method static PendingSmsDispatch sync()
- * @method static SmsResponse otp(string $phone, string|int $code, string $pattern_id = 'default', array $extraAttributes = [], ?string $lineNumber = null)
- * @method static SmsResponse pattern(string $phone, array $attributes, string $pattern_id = 'default', ?string $lineNumber = null, ?string $schedule = null)
- * @method static SmsResponse simple(string|array $recipients, string $text, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null)
- * @method static SmsResponse simpleToPhonebooks(array $selectedPhoneBooks, string $text, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null)
- * @method static SmsResponse simpleFromFile(string $filePath, string $text, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null)
- * @method static SmsResponse keywords(string $text, array $recipients, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null)
- * @method static SmsResponse peerToPeer(array $peers, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null)
- * @method static SmsResponse peerToPeerFromFile(string $filePath, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null)
- * @method static SmsResponse sample(string $text, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null)
- * @method static SmsResponse voiceOtp(string $recipient, ?string $code = null, int $length = 5)
+ * @method static PendingSmsDispatch targetUser(int|Model|null $user)
+ * @method static PendingSmsDispatch byUser(int|Model|null $user)
+ * @method static SmsResponse otp(string $phone, string|int $code, string $pattern_id = 'default', array $extraAttributes = [], ?string $lineNumber = null, int|Model|null $userTargetId = null, int|Model|null $userId = null)
+ * @method static SmsResponse pattern(string $phone, array $attributes, string $pattern_id = 'default', ?string $lineNumber = null, ?string $schedule = null, int|Model|null $userTargetId = null, int|Model|null $userId = null)
+ * @method static SmsResponse simple(string|array $recipients, string $text, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null, int|Model|null $userTargetId = null, int|Model|null $userId = null)
+ * @method static SmsResponse simpleToPhonebooks(array $selectedPhoneBooks, string $text, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null, int|Model|null $userTargetId = null, int|Model|null $userId = null)
+ * @method static SmsResponse simpleFromFile(string $filePath, string $text, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null, int|Model|null $userTargetId = null, int|Model|null $userId = null)
+ * @method static SmsResponse keywords(string $text, array $recipients, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null, int|Model|null $userTargetId = null, int|Model|null $userId = null)
+ * @method static SmsResponse peerToPeer(array $peers, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null, int|Model|null $userTargetId = null, int|Model|null $userId = null)
+ * @method static SmsResponse peerToPeerFromFile(string $filePath, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null, int|Model|null $userTargetId = null, int|Model|null $userId = null)
+ * @method static SmsResponse sample(string $text, ?string $lineNumber = null, ?string $schedule = null, ?NumberFormat $numberFormat = null, int|Model|null $userTargetId = null, int|Model|null $userId = null)
+ * @method static SmsResponse voiceOtp(string $recipient, ?string $code = null, int $length = 5, int|Model|null $userTargetId = null, int|Model|null $userId = null)
  * @method static array calculateCost(string $text, int $receiverCount, ?string $lineNumber = null, ?NumberFormat $numberFormat = null)
  * @method static array calculatePeerToPeerCost(array $peers, ?string $lineNumber = null, ?NumberFormat $numberFormat = null)
  * @method static TestConnectionResult test()
