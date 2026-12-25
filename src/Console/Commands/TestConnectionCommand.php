@@ -30,7 +30,7 @@ class TestConnectionCommand extends Command
         $this->components->twoColumnDetail('Mobile', $result->mobile ?? '-');
         $this->components->twoColumnDetail('Verified', $result->verified ? 'Yes' : 'No');
         $this->components->twoColumnDetail('Balance (Toman)', number_format($balance->balanceAmount));
-        $this->components->twoColumnDetail('Balance (SMS Count)', (string) $balance->balanceCount);
+        $this->components->twoColumnDetail('Balance (SMS Count)', number_format($balance->balanceCount, 2));
 
         return self::SUCCESS;
     }

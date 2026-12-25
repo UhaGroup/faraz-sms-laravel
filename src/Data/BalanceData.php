@@ -12,7 +12,7 @@ readonly class BalanceData
      */
     public function __construct(
         public int $balanceAmount,
-        public int $balanceCount,
+        public float $balanceCount,
         public array $details = [],
         public array $raw = [],
     ) {}
@@ -23,11 +23,20 @@ readonly class BalanceData
     public static function fromApiResponse(array $payload): self
     {
         $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+        $details = is_array($data['details'] ?? null) ? $data['details'] : [];
+
+        $amount = $data['balance_amount']
+            ?? $data['balanceAmount']
+            ?? array_sum(array_column($details, 'amount'));
+
+        $count = $data['balance_count']
+            ?? $data['balanceCount']
+            ?? array_sum(array_column($details, 'count'));
 
         return new self(
-            balanceAmount: (int) ($data['balanceAmount'] ?? 0),
-            balanceCount: (int) ($data['balanceCount'] ?? 0),
-            details: is_array($data['details'] ?? null) ? $data['details'] : [],
+            balanceAmount: (int) $amount,
+            balanceCount: (float) $count,
+            details: $details,
             raw: $payload,
         );
     }
