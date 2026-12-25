@@ -6,7 +6,7 @@ namespace FarazSms\Laravel\Console\Commands;
 
 use FarazSms\Laravel\Enums\SmsStatus;
 use FarazSms\Laravel\Facades\SMS;
-use FarazSms\Laravel\Models\Sms;
+use FarazSms\Laravel\Models\Sms as SmsModel;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -20,7 +20,7 @@ class SyncSmsStatusCommand extends Command
     {
         $limit = (int) $this->option('limit');
 
-        $records = Sms::query()
+        $records = SmsModel::query()
             ->whereNotNull('send_request_id')
             ->whereIn('status', [SmsStatus::Sent->value, SmsStatus::Pending->value])
             ->latest('id')
